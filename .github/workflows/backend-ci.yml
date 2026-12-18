@@ -65,4 +65,4 @@ jobs:
         with:
           args: >
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'hayeshaperera' }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'hayeshaperera_backend-support-division-system' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'hayeshaperera_support-division-system-backend-api' }}
