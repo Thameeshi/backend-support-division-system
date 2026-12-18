@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: 'Target URL to scan (defaults to staging/local target)'
+        description: 'Target URL to scan (defaults to deployed app URL)'
         required: false
         default: 'https://prologics-web-pm.imake.cloud'
   schedule:
@@ -13,7 +13,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   zap-baseline-dast:
@@ -29,15 +28,6 @@ jobs:
         with:
           target: ${{ inputs.target_url || 'https://prologics-web-pm.imake.cloud' }}
           cmd_options: '-a'
+          allow_issue_writing: false
           fail_action: false
-
-      - name: Upload OWASP ZAP DAST Report Artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: owasp-zap-dast-reports
-          path: |
-            report_html.html
-            report_md.md
-            report_json.json
-          retention-days: 30
+          artifact_name: owasp-zap-dast-reports
