@@ -106,5 +106,28 @@ router.patch('/finance-settings',
   settingController.updateFinanceSettings
 );
 
+// Append-only Audit Log read endpoint for authorised administrators/reviewers (ISP-04 / LOG-04, LOG-05)
+router.get('/audit-logs',
+  auth('system.audit_log.read'),
+  async (req, res, next) => {
+    try {
+      const { ActivityLog } = require('../../../models');
+      const filter = {};
+      if (typeof req.query.outcome === 'string' && ['success', 'failure', 'denied'].includes(req.query.outcome)) {
+        filter.outcome = req.query.outcome;
+      }
+      if (typeof req.query.resource === 'string' && req.query.resource.trim()) {
+        filter.resource = req.query.resource.trim();
+      }
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 100);
+      const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+      const result = await ActivityLog.paginate(filter, { sortBy: 'createdAt:desc', limit, page, populate: 'user' });
+      res.send(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 module.exports = router;
 

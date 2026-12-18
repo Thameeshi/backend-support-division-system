@@ -10,11 +10,15 @@ const morgan = require('./config/morgan');
 const { jwtStrategy } = require('./config/passport');
 const { authLimiter } = require('./middlewares/rate-limiter');
 const { sanitizeMongo } = require('./middlewares/sanitize-mongo');
+const correlationId = require('./middlewares/correlation-id');
 const routes = require('./routes/v1');
 const { errorConverter, errorHandler } = require('./middlewares/error');
 const ApiError = require('./utils/ApiError');
 
 const app = express();
+
+// Attach per-request correlation ID for audit traceability (ISP-04 / LOG-02)
+app.use(correlationId);
 
 if (config.env !== 'test') {
   app.use(morgan.successHandler);
