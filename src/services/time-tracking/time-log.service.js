@@ -342,18 +342,21 @@ const startTimer = async (userId, issueId, taskId, crId, workType, note = '', is
     approved: false, // Must be approved by manager later
   });
 
-  // Auto-transitions
+  // Auto-transitions: only allow safe active-work statuses, never bypass workflow to Done/Closed (IV-06)
+  const ALLOWED_TIMER_STATUSES = new Set(['In Progress', 'Review', 'Testing', 'Reopened']);
   let statusToSet = finalWorkType;
   if (finalWorkType === 'Reopened') {
     statusToSet = 'In Progress';
   }
 
-  if (issueId) {
-    await Issue.updateOne({ _id: issueId }, { status: statusToSet });
-  } else if (taskId) {
-    await Task.updateOne({ _id: taskId }, { status: statusToSet });
-  } else if (crId) {
-    await ChangeRequest.updateOne({ _id: crId }, { status: statusToSet });
+  if (ALLOWED_TIMER_STATUSES.has(finalWorkType)) {
+    if (issueId) {
+      await Issue.updateOne({ _id: issueId }, { status: statusToSet });
+    } else if (taskId) {
+      await Task.updateOne({ _id: taskId }, { status: statusToSet });
+    } else if (crId) {
+      await ChangeRequest.updateOne({ _id: crId }, { status: statusToSet });
+    }
   }
 
   // Emit WebSocket event
@@ -379,7 +382,7 @@ const startTimer = async (userId, issueId, taskId, crId, workType, note = '', is
 /**
  * Stop active stopwatch timer for a user
  */
-const stopTimer = async (userId, issueId, taskId, crId, note = '', activeDuration = null) => {
+const stopTimer = async (userId, issueId, taskId, crId, note = '', _activeDuration = null) => {
   const query = { user: userId, endTime: null, deletedAt: null };
   if (issueId) query.issue = issueId;
   else if (taskId) query.task = taskId;
@@ -399,14 +402,9 @@ const stopTimer = async (userId, issueId, taskId, crId, note = '', activeDuratio
   }
 
   const endTime = new Date();
-  let diffMins;
-
-  if (activeDuration !== null && activeDuration !== undefined && activeDuration !== '') {
-    diffMins = Number(activeDuration) / 60;
-  } else {
-    const diffMs = endTime - activeLog.startTime;
-    diffMins = diffMs / (1000 * 60);
-  }
+  // Enforce IV-04: live timer duration is always derived from server timestamps (ignore client activeDuration)
+  const diffMs = endTime - activeLog.startTime;
+  const diffMins = diffMs / (1000 * 60);
 
   if (diffMins < 5) {
     const itemId = activeLog.issue || activeLog.task || activeLog.cr;
@@ -733,11 +731,24 @@ const updateTimeLog = async (logId, updateBody, currentUserId, currentUserRole) 
   const previousDuration = timeLog.duration || 0;
   const previousApprovalStatus = timeLog.approved;
 
-  // Authorization checks
+  // Authorization & integrity checks (ISP-03 / IV-05, IV-06)
   const isManagerOrAdmin = currentUserRole === 'super_admin' || currentUserRole === 'manager';
+  const hasApprovalField = Object.prototype.hasOwnProperty.call(updateBody, 'approved');
+  const logOwnerId = String(timeLog.user?._id || timeLog.user);
 
-  if (updateBody.hasOwnProperty('approved') && !isManagerOrAdmin) {
-    throw new ApiError(httpStatus.FORBIDDEN, 'Only managers and admins can approve time logs');
+  // Lock approved time logs against unauthorized edits (IV-05)
+  if (timeLog.approved && currentUserRole !== 'super_admin') {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Approved time logs are locked and cannot be modified');
+  }
+
+  if (hasApprovalField) {
+    if (!isManagerOrAdmin) {
+      throw new ApiError(httpStatus.FORBIDDEN, 'Only managers and admins can approve time logs');
+    }
+    // Block self-approval (IV-06)
+    if (updateBody.approved === true && logOwnerId === String(currentUserId)) {
+      throw new ApiError(httpStatus.FORBIDDEN, 'Self-approval of your own time log is not permitted');
+    }
   }
 
   if (!isManagerOrAdmin) {
@@ -781,15 +792,16 @@ const updateTimeLog = async (logId, updateBody, currentUserId, currentUserRole) 
     timeLog.startTime = start;
   }
 
-  // Set individual fields
+  // Explicit allowlist of mutable fields; ignore raw client duration (IV-02, IV-04)
+  const allowedFields = new Set(['note', 'workType', 'isBillable', ...(isManagerOrAdmin ? ['approved'] : [])]);
   Object.keys(updateBody).forEach((key) => {
-    if (key !== 'startTime' && key !== 'endTime') {
+    if (allowedFields.has(key)) {
       timeLog[key] = updateBody[key];
     }
   });
 
   const currentApproved = timeLog.approved;
-  const approvalChanged = updateBody.hasOwnProperty('approved') && previousApprovalStatus !== currentApproved;
+  const approvalChanged = hasApprovalField && previousApprovalStatus !== currentApproved;
 
   await timeLog.save();
 
@@ -870,6 +882,9 @@ const updateTimeLog = async (logId, updateBody, currentUserId, currentUserRole) 
  */
 const deleteTimeLog = async (logId) => {
   const timeLog = await getTimeLogById(logId);
+  if (timeLog.approved) {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Approved time logs are locked and cannot be deleted');
+  }
   timeLog.deletedAt = new Date();
   await timeLog.save();
 

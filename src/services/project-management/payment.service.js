@@ -67,7 +67,18 @@ const updatePaymentById = async (id, updateBody, userId = null) => {
   const payment = await getPaymentById(id);
   const prevStatus = payment.paymentStatus;
 
-  Object.assign(payment, updateBody);
+  // Enforce IV-07: lock settled/finalized or system-generated billing records against direct edits
+  if (payment.paymentStatus === 'Paid' || payment.isSystemGenerated) {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Finalised or system-generated billing records are locked against direct modification');
+  }
+
+  // Explicit field allowlist (IV-02): never allow client-forged totalAmount/transactions/partiallyPaidAmount
+  const allowedKeys = ['description', 'billingPeriod', 'dueDate', 'notes', 'paymentMethod', 'referenceNumber', 'paymentDate', 'unitCount', 'ratePerUnit', 'paymentStatus'];
+  for (const key of allowedKeys) {
+    if (Object.prototype.hasOwnProperty.call(updateBody, key)) {
+      payment[key] = updateBody[key];
+    }
+  }
   await payment.save();
 
   // If status transitioned to Paid/Partially Paid from a non-transactional state
@@ -256,6 +267,9 @@ const getPaymentTransactions = async (id) => {
 
 const deletePaymentById = async (id) => {
   const payment = await getPaymentById(id);
+  if (payment.paymentStatus === 'Paid' || payment.isSystemGenerated) {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Finalised or system-generated payment records are locked and cannot be deleted');
+  }
   payment.deletedAt = new Date();
   await payment.save();
 };

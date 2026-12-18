@@ -855,6 +855,18 @@ const unlockSnapshot = async (snapshotId, { reason }, userId = null) => {
   }
 
   const rawSnapshot = await UomSnapshot.findById(snapshotId);
+
+  // Enforce IV-07/IV-08: never unlock a snapshot whose linked payment already has settled allocations
+  if (rawSnapshot.linkedPayment) {
+    const existingPayment = await Payment.findById(rawSnapshot.linkedPayment);
+    if (existingPayment && existingPayment.transactions && existingPayment.transactions.length > 0) {
+      throw new ApiError(
+        httpStatus.CONFLICT,
+        'Cannot unlock a finalised billing snapshot that already has recorded payment allocations'
+      );
+    }
+  }
+
   rawSnapshot.status = 'draft';
   rawSnapshot.finalizedAt = null;
   rawSnapshot.finalizedBy = null;
@@ -942,7 +954,8 @@ const addSnapshotOverride = async (snapshotId, overrideData, userId = null) => {
     previousPricePerUnit: line.pricePerUnit,
     newPricePerUnit: overrideData.newPricePerUnit ?? line.pricePerUnit,
     reason: overrideData.reason,
-    approvedBy: overrideData.approvedBy || null,
+    // Enforce IV-06: derive approver strictly from authenticated userId, never client payload
+    approvedBy: userId || null,
     createdBy: userId,
   };
 
