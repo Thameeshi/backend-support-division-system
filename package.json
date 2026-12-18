@@ -9,7 +9,7 @@
     "seed": "node src/seeders/index.js",
     "permissions": "node src/scripts/generate-permissions.js",
     "lint": "eslint src/",
-    "test": "jest --forceExit --detectOpenHandles"
+    "test": "node --test --test-force-exit --test-reporter=spec tests/*.test.js"
   },
   "keywords": [
     "support",
