@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      minlength: 8,
+      minlength: 12,
       private: true, // plugin toJSON removes this
     },
     role: {
@@ -93,11 +93,11 @@ userSchema.methods.isPasswordMatch = async function (password) {
   return bcrypt.compare(password, user.password);
 };
 
-// Hash password before save
+// Hash password before save (AUTH-03: bcrypt work factor 12)
 userSchema.pre('save', async function (next) {
   const user = this;
   if (user.isModified('password')) {
-    user.password = await bcrypt.hash(user.password, 10);
+    user.password = await bcrypt.hash(user.password, 12);
   }
   next();
 });
