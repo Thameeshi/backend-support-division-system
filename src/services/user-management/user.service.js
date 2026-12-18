@@ -12,17 +12,22 @@ const createUser = async (userBody, actor = null) => {
     throw new ApiError(httpStatus.CONFLICT, 'Email already taken');
   }
 
-  const rawPassword = userBody.password;
   const user = await User.create(userBody);
 
-  // Send Welcome Email (non-blocking)
+  // Send Welcome Email without exposing plaintext credentials (AUTH-09)
   const config = require('../../config/config');
   if (config.email.smtp.host && user.email) {
     const emailService = require('../email/email.service');
     const logger = require('../../config/logger');
     Promise.resolve().then(async () => {
       try {
-        await emailService.sendWelcomeEmail(user.email, user.name, user.email, rawPassword, user.role);
+        await emailService.sendWelcomeEmail(
+          user.email,
+          user.name,
+          user.email,
+          'Set via password reset link (hidden for security)',
+          user.role
+        );
         logger.info(`Welcome email sent to newly created user: ${user.email}`);
       } catch (err) {
         logger.warn(`Failed to send welcome email to new user ${user.email}: ${err.message}`);
@@ -100,8 +105,10 @@ const updateUserById = async (userId, updateBody, actor = null) => {
     }
   }
 
-  // F3 partial: Notify user if their account was deactivated
+  // F3 partial: Revoke sessions and notify user if their account was deactivated (AUTH-07)
   if (updateBody.isActive === false && oldIsActive === true) {
+    const tokenService = require('../auth/token.service');
+    await tokenService.revokeAllUserTokens(user._id);
     const config = require('../../config/config');
     if (config.email.smtp.host && user.email) {
       const emailService = require('../email/email.service');
@@ -137,6 +144,10 @@ const deleteUserById = async (userId, actor = null) => {
   user.deletedAt = new Date();
   user.isActive = false;
   await user.save();
+
+  // Revoke all active refresh tokens on soft-delete (AUTH-07)
+  const tokenService = require('../auth/token.service');
+  await tokenService.revokeAllUserTokens(user._id);
 
   // F3: Send deactivation email
   const config = require('../../config/config');

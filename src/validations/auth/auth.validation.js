@@ -1,4 +1,5 @@
 const Joi = require('joi');
+const { joiPasswordValidator } = require('../../utils/password-policy');
 
 const login = {
   body: Joi.object().keys({
@@ -28,7 +29,7 @@ const forgotPassword = {
 const resetPassword = {
   body: Joi.object().keys({
     token: Joi.string().required(),
-    password: Joi.string().required().min(8),
+    password: Joi.string().required().custom(joiPasswordValidator),
   }),
 };
 
@@ -44,7 +45,7 @@ const updateMe = {
 const changePassword = {
   body: Joi.object().keys({
     currentPassword: Joi.string().required(),
-    newPassword: Joi.string().required().min(8),
+    newPassword: Joi.string().required().custom(joiPasswordValidator),
   }),
 };
 

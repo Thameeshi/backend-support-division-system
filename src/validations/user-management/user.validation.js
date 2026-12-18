@@ -1,11 +1,12 @@
 const Joi = require('joi');
 const { roles } = require('../../config/roles');
+const { joiPasswordValidator } = require('../../utils/password-policy');
 
 const createUser = {
   body: Joi.object().keys({
     name: Joi.string().required().max(100),
     email: Joi.string().required().email(),
-    password: Joi.string().required().min(8).max(128),
+    password: Joi.string().required().custom(joiPasswordValidator),
     role: Joi.string().valid(...roles).default('engineer'),
     phone: Joi.string().allow(null, ''),
     designation: Joi.string().allow(null, ''),

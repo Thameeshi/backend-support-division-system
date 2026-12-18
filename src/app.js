@@ -46,8 +46,8 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use(passport.initialize());
 passport.use('jwt', jwtStrategy);
 
-// limit repeated failed requests to auth endpoints
-if (config.env === 'production') {
+// limit repeated failed requests to auth endpoints (ISP-02 / AUTH-05)
+if (config.env !== 'test') {
   app.use('/api/v1/auth', authLimiter);
 }
 
