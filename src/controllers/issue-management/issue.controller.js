@@ -4,6 +4,7 @@ const { issueService } = require('../../services');
 const pick = require('../../utils/pick');
 const ApiError = require('../../utils/ApiError');
 const { broadcast } = require('../../config/socket');
+const { assertProjectAccess } = require('../../utils/access-scope');
 
 const createIssue = catchAsync(async (req, res) => {
   const issue = await issueService.createIssue(req.body, req.user.id);
@@ -47,11 +48,13 @@ const getIssue = catchAsync(async (req, res) => {
   } else {
     issue = await issueService.getIssueByFormattedId(req.params.issueId);
   }
+  await assertProjectAccess(req.user, issue.project);
   res.send(issue);
 });
 
 const updateIssue = catchAsync(async (req, res) => {
   const issueToUpdate = await issueService.getIssueById(req.params.issueId);
+  await assertProjectAccess(req.user, issueToUpdate.project);
 
   if (req.body.status === 'Closed' && req.user.role !== 'super_admin') {
     throw new ApiError(httpStatus.FORBIDDEN, 'Only super admins can close issues');

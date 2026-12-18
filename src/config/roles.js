@@ -6,21 +6,17 @@ const roles = ['super_admin', 'manager', 'senior_engineer', 'engineer', 'intern'
 
 const roleRights = new Map();
 
-// Intern — minimal: can only view own issues, log time
+// Intern — minimal least-privilege: own issues, assigned tasks/CRs (via scoped ownership check), log own time
 roleRights.set('intern', [
   'issues.issue.read',
   'projects.project.read',
   'projects.task.read',
   'projects.cr.read',
-  'projects.task.update',
-  'projects.cr.update',
   'time_tracking.time_log.create',
   'time_tracking.time_log.read',
   'reports.user_performance.read',
   'system.settings.read',
   'system.notification.read',
-  'system.notification.update',
-  'user_management.user.read',
 ]);
 
 // Engineer — frontline resolution
@@ -30,17 +26,12 @@ roleRights.set('engineer', [
   'time_tracking.time_log.update',
 ]);
 
-// Senior Engineer — can also assign, close, create issues
+// Senior Engineer — can also assign, create issues, view clients & team directory
 roleRights.set('senior_engineer', [
   ...roleRights.get('engineer'),
   'issues.issue.create',
-  'projects.project.read',
   'projects.client.read',
-  'projects.task.read',
-  'projects.cr.read',
-  'finance.payment.read',
   'user_management.user.read',
-  'finance.uom.read',
 ]);
 
 // Manager / PM — full project + report + user access
@@ -95,6 +86,7 @@ roleRights.set('manager', [
   'finance.uom.snapshot.unlock',
   'finance.uom.snapshot.override',
   'finance.uom.snapshot.delete',
+  'system.audit_log.read',
 ]);
 
 // Super Admin — everything
@@ -103,6 +95,8 @@ roleRights.set('super_admin', [
   'issues.issue.delete',
   'system.settings.update',
   'system.settings.delete',
+  'system.backup.manage',
+  'system.recovery.restore',
 ]);
 
 module.exports = { roles, roleRights };

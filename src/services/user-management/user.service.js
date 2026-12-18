@@ -1,11 +1,13 @@
 const httpStatus = require('http-status');
 const { User } = require('../../models');
 const ApiError = require('../../utils/ApiError');
+const { assertRoleManagementAllowed } = require('../../utils/access-scope');
 
 /**
  * Create a user
  */
-const createUser = async (userBody) => {
+const createUser = async (userBody, actor = null) => {
+  assertRoleManagementAllowed(actor, null, userBody);
   if (await User.isEmailTaken(userBody.email)) {
     throw new ApiError(httpStatus.CONFLICT, 'Email already taken');
   }
@@ -67,8 +69,9 @@ const getUserByEmail = async (email) => {
 /**
  * Update user by ID
  */
-const updateUserById = async (userId, updateBody) => {
+const updateUserById = async (userId, updateBody, actor = null) => {
   const user = await getUserById(userId);
+  assertRoleManagementAllowed(actor, user, updateBody);
   const oldRole = user.role;
   const oldIsActive = user.isActive;
 
@@ -128,8 +131,9 @@ const updateUserById = async (userId, updateBody) => {
 /**
  * Soft delete user by ID
  */
-const deleteUserById = async (userId) => {
+const deleteUserById = async (userId, actor = null) => {
   const user = await getUserById(userId);
+  assertRoleManagementAllowed(actor, user, {});
   user.deletedAt = new Date();
   user.isActive = false;
   await user.save();
