@@ -163,6 +163,12 @@ const getMonthlyUsage = catchAsync(async (req, res) => {
   }
 
   const result = await projectService.getProjectsMonthlyUsage(year, monthNum);
+  const { getAccessibleProjectIds } = require('../../utils/access-scope');
+  const accessibleIds = await getAccessibleProjectIds(req.user);
+  if (accessibleIds !== null && Array.isArray(result)) {
+    const allowedSet = new Set(accessibleIds);
+    return res.send(result.filter((item) => allowedSet.has(String(item.projectId || item._id || item.project))));
+  }
   res.send(result);
 });
 

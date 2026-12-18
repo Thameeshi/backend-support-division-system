@@ -2,6 +2,8 @@ const httpStatus = require('http-status');
 const catchAsync = require('../../utils/catchAsync');
 const { reportService, exportService } = require('../../services');
 const pick = require('../../utils/pick');
+const ApiError = require('../../utils/ApiError');
+const { userHasPermission } = require('../../utils/access-scope');
 
 const getDailyReport = catchAsync(async (req, res) => {
   const report = await reportService.getLatestReport('daily', req.query.date);
@@ -84,11 +86,17 @@ const paginateReports = catchAsync(async (req, res) => {
 
 const getReportById = catchAsync(async (req, res) => {
   const report = await reportService.getReportById(req.params.id);
+  if (report.type === 'executive' && !userHasPermission(req.user, 'reports.executive_performance.read')) {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Forbidden — executive report access required');
+  }
   res.send(report);
 });
 
 const exportReport = catchAsync(async (req, res) => {
   const report = await reportService.getReportById(req.params.id);
+  if (report.type === 'executive' && !userHasPermission(req.user, 'reports.executive_performance.read')) {
+    throw new ApiError(httpStatus.FORBIDDEN, 'Forbidden — executive report export access required');
+  }
   const { format } = req.query;
 
   if (format === 'pdf') {

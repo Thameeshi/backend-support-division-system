@@ -48,7 +48,7 @@ router.patch('/branding',
   settingController.updateBranding
 );
 
-router.get('/priorities', settingController.getPriorities);
+router.get('/priorities', auth(), settingController.getPriorities);
 
 router.patch('/priorities',
   auth('system.settings.update'),
@@ -57,7 +57,7 @@ router.patch('/priorities',
   settingController.updatePriorities
 );
 
-router.get('/categories', settingController.getCategories);
+router.get('/categories', auth(), settingController.getCategories);
 
 router.patch('/categories',
   auth('system.settings.update'),
@@ -97,7 +97,7 @@ router.patch('/report-schedule',
   settingController.updateReportSchedule
 );
 
-router.get('/finance-settings', settingController.getFinanceSettings);
+router.get('/finance-settings', auth('finance.uom.read'), settingController.getFinanceSettings);
 
 router.patch('/finance-settings',
   auth('system.settings.update'),

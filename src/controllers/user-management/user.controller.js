@@ -4,7 +4,7 @@ const { userService } = require('../../services');
 const pick = require('../../utils/pick');
 
 const createUser = catchAsync(async (req, res) => {
-  const user = await userService.createUser(req.body);
+  const user = await userService.createUser(req.body, req.user);
   res.status(httpStatus.CREATED).send(user);
 });
 
@@ -35,12 +35,12 @@ const getUser = catchAsync(async (req, res) => {
 });
 
 const updateUser = catchAsync(async (req, res) => {
-  const user = await userService.updateUserById(req.params.userId, req.body);
+  const user = await userService.updateUserById(req.params.userId, req.body, req.user);
   res.send(user);
 });
 
 const deleteUser = catchAsync(async (req, res) => {
-  await userService.deleteUserById(req.params.userId);
+  await userService.deleteUserById(req.params.userId, req.user);
   res.status(httpStatus.NO_CONTENT).send();
 });
 

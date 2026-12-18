@@ -15,7 +15,7 @@ router.get(
 
 router.get(
   '/scorecard',
-  auth(),
+  auth('reports.user_performance.read'),
   validate(userPerformanceValidation.getScorecard),
   userPerformanceController.getScorecard
 );
