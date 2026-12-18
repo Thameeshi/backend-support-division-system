@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   lint-and-security-tests:
@@ -36,7 +37,6 @@ jobs:
     name: SonarQube SAST & Code Quality Gate
     needs: lint-and-security-tests
     runs-on: ubuntu-latest
-    if: ${{ secrets.SONAR_TOKEN != '' }}
 
     steps:
       - name: Checkout Code (Full History for Blame & New Code Period)
@@ -44,7 +44,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check SONAR_TOKEN Configuration
+        id: check_sonar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SONAR_TOKEN secret is not configured yet — add SONAR_TOKEN in repository secrets to publish results to SonarCloud."
+          fi
+
       - name: SonarQube SAST Scan
+        if: steps.check_sonar.outputs.enabled == 'true'
         uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
