@@ -1,13 +1,16 @@
-name: Backend CI
+name: Backend CI & SonarQube SAST
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
 
 jobs:
-  lint-check:
-    name: ESLint Validation
+  lint-and-security-tests:
+    name: ESLint & Security Controls Verification
     runs-on: ubuntu-latest
 
     steps:
@@ -25,3 +28,28 @@ jobs:
 
       - name: Run ESLint Check
         run: npm run lint
+
+      - name: Run Automated Security Control Tests (R1-R6)
+        run: npm test
+
+  sonarqube-sast:
+    name: SonarQube SAST & Code Quality Gate
+    needs: lint-and-security-tests
+    runs-on: ubuntu-latest
+    if: ${{ secrets.SONAR_TOKEN != '' }}
+
+    steps:
+      - name: Checkout Code (Full History for Blame & New Code Period)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: SonarQube SAST Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'thameeshi' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Thameeshi_backend-support-division-system' }}

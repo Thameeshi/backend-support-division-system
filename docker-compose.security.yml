@@ -1,0 +1,24 @@
+# Local Security Scanning Stack (SonarQube Community Edition + OWASP ZAP)
+# Usage:
+#   1. Start SonarQube: docker compose -f docker-compose.security.yml up -d sonarqube
+#   2. Open http://localhost:9000 (default admin/admin), generate a project token
+#   3. Run SAST scan:   docker run --rm --network host -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN=<TOKEN> -v "${PWD}:/usr/src" sonarsource/sonar-scanner-cli
+#   4. Run ZAP DAST:    docker run --rm -v "${PWD}/zap-reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:5000/api/v1/system/branding -r zap-backend-report.html
+
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: cism-sonarqube
+    ports:
+      - "9000:9000"
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+      - sonarqube_extensions:/opt/sonarqube/extensions
+
+volumes:
+  sonarqube_data:
+  sonarqube_logs:
+  sonarqube_extensions:
