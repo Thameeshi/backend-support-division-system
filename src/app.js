@@ -9,6 +9,7 @@ const config = require('./config/config');
 const morgan = require('./config/morgan');
 const { jwtStrategy } = require('./config/passport');
 const { authLimiter } = require('./middlewares/rate-limiter');
+const { sanitizeMongo } = require('./middlewares/sanitize-mongo');
 const routes = require('./routes/v1');
 const { errorConverter, errorHandler } = require('./middlewares/error');
 const ApiError = require('./utils/ApiError');
@@ -32,8 +33,9 @@ app.use(express.json());
 // parse urlencoded request body
 app.use(express.urlencoded({ extended: true }));
 
-// sanitize request data
+// sanitize request data (XSS + NoSQL operator stripping - ISP-03 / IV-03)
 app.use(xss());
+app.use(sanitizeMongo);
 
 // enable cors
 app.use(cors());
