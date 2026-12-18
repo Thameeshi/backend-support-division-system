@@ -5,6 +5,7 @@ const { authService, tokenService, userService, emailService } = require('../../
 const login = catchAsync(async (req, res) => {
   const { email, password } = req.body;
   const user = await authService.loginUserWithEmailAndPassword(email, password);
+  req.user = user; // Ensure activityLogger captures authenticated actor (LOG-02)
   const tokens = await tokenService.generateAuthTokens(user);
   res.send({ user, tokens });
 });
