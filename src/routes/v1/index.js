@@ -2,6 +2,7 @@ const express = require('express');
 const authRoute = require('./auth/auth.route');
 const userRoute = require('./user-management/user.route');
 const settingRoute = require('./system/setting.route');
+const backupRoute = require('./system/backup.route');
 const reportRoute = require('./reports/report.route');
 const projectPerformanceRoute = require('./reports/project-performance.route');
 const userPerformanceRoute = require('./reports/user-performance.route');
@@ -23,6 +24,7 @@ const router = express.Router();
 const defaultRoutes = [
   { path: '/auth',     route: authRoute },
   { path: '/users',    route: userRoute },
+  { path: '/system/backups', route: backupRoute },
   { path: '/system',   route: settingRoute },
   { path: '/reports/performance', route: projectPerformanceRoute },
   { path: '/reports/user-performance', route: userPerformanceRoute },

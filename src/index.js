@@ -6,6 +6,7 @@ const connectDB = require('./config/db');
 const { initReportJobs } = require('./jobs/report.job');
 const { initNotificationJobs } = require('./jobs/notification.job');
 const { initUomSnapshotJob } = require('./jobs/uom-snapshot.job');
+const { initBackupJob } = require('./jobs/backup.job');
 const socketServer = require('./config/socket');
 
 let server;
@@ -42,6 +43,13 @@ const startServer = async () => {
     initUomSnapshotJob();
   } catch (error) {
     logger.warn('Failed to initialize UOM snapshot job', { error: error.message });
+  }
+
+  // 7. Initialize daily encrypted MongoDB backup job (ISP-05 / BACK-01)
+  try {
+    initBackupJob();
+  } catch (error) {
+    logger.warn('Failed to initialize backup job', { error: error.message });
   }
 };
 
