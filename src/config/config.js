@@ -20,6 +20,9 @@ const envVarsSchema = Joi.object()
     EMAIL_FROM: Joi.string().description('Default from email'),
     RATE_LIMIT_WINDOW_MS: Joi.number().default(15 * 60 * 1000),
     RATE_LIMIT_MAX: Joi.number().default(100),
+    CORS_ORIGINS: Joi.string()
+      .default('http://localhost:3000,https://prologics-web-pm.imake.cloud')
+      .description('Comma-separated allowlist of approved frontend origins'),
   })
   .unknown();
 
@@ -57,5 +60,8 @@ module.exports = {
   rateLimit: {
     windowMs: envVars.RATE_LIMIT_WINDOW_MS,
     max: envVars.RATE_LIMIT_MAX,
+  },
+  cors: {
+    origins: envVars.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean),
   },
 };

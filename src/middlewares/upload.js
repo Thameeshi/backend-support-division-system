@@ -1,4 +1,5 @@
 const multer = require('multer');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const ApiError = require('../utils/ApiError');
@@ -20,14 +21,15 @@ const issueStorage = multer.diskStorage({
     cb(null, dir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID()}`;
     cb(null, `${uniqueSuffix}${path.extname(file.originalname)}`);
   },
 });
 
 const issueFileFilter = (req, file, cb) => {
+  // Removed image/svg+xml to prevent Stored XSS via inline SVG uploads (DP-05)
   const allowedMimes = [
-    'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
+    'image/jpeg', 'image/png', 'image/gif', 'image/webp',
     'application/pdf', 'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.ms-excel',
@@ -55,7 +57,7 @@ const projectStorage = multer.diskStorage({
     cb(null, dir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID()}`;
     cb(null, `${uniqueSuffix}${path.extname(file.originalname)}`);
   },
 });
@@ -83,7 +85,7 @@ const paymentStorage = multer.diskStorage({
     cb(null, dir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID()}`;
     cb(null, `${uniqueSuffix}${path.extname(file.originalname)}`);
   },
 });
@@ -104,7 +106,7 @@ const logoStorage = multer.diskStorage({
     cb(null, logoDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const uniqueSuffix = `${Date.now()}-${crypto.randomUUID()}`;
     const ext = path.extname(file.originalname);
     cb(null, `${uniqueSuffix}${ext}`);
   },

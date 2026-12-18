@@ -108,6 +108,8 @@ userSchema.options.toJSON = {
     ret.id = ret._id ? ret._id.toString() : ret.id;
     delete ret.__v;
     delete ret.password;
+    delete ret.loginAttempts;
+    delete ret.lockUntil;
     
     // Dynamic import to avoid circular dependencies
     const { roleRights } = require('../../config/roles');
